@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Christmas Gift Draw</title>
+<style>
+  :root{--red:#b3262d;--red-d:#8c1b21;--green:#165b33;--gold:#e8b84a;--cream:#fff8ec;--ink:#2a2118}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:Georgia,"Times New Roman",serif;color:var(--ink);
+    background:radial-gradient(1200px 600px at 50% -10%,#1f7a47 0%,var(--green) 55%,#0e3d22 100%) fixed;
+    min-height:100vh;padding:20px 14px 40px}
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+  main{position:relative;z-index:1;max-width:560px;margin:0 auto}
+  header{text-align:center;color:var(--cream);margin-bottom:18px}
+  h1{margin:0;font-size:2rem;letter-spacing:.5px;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .sub{opacity:.9;margin-top:4px}
+  .facts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .pill{background:rgba(255,248,236,.14);border:1px solid rgba(255,248,236,.35);color:var(--cream);
+    padding:6px 12px;border-radius:999px;font-size:.92rem}
+  .pill b{color:var(--gold)}
+  .card{background:var(--cream);border-radius:16px;padding:20px;margin-bottom:16px;
+    box-shadow:0 8px 24px rgba(0,0,0,.28);border-top:5px solid var(--red)}
+  .card h2{margin:0 0 10px;font-size:1.25rem;color:var(--red-d)}
+  .names{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 14px;font-size:1.05rem}
+  .name-btn{background:#fff;border:2px solid #e3d5bb;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+  .name-btn:hover,.name-btn:focus-visible{border-color:var(--green);outline:none}
+  .name-btn.done::after{content:"✓ drawn";font-size:.78rem;color:var(--green)}
+  .primary{background:var(--red);color:#fff;width:100%;font-weight:bold;font-size:1.2rem;padding:16px}
+  .primary:hover:not(:disabled){background:var(--red-d)}
+  .primary:disabled{opacity:.55;cursor:default}
+  .green{background:var(--green);color:#fff}
+  .ghost{background:transparent;color:var(--red-d);text-decoration:underline;padding:6px}
+  .reveal{text-align:center;padding:22px 10px;border:2px dashed var(--gold);border-radius:14px;background:#fffdf5}
+  .reveal .who{font-size:2.4rem;font-weight:bold;color:var(--green);margin:6px 0}
+  .reveal .hidden{font-size:2.4rem;letter-spacing:6px;color:#bbb}
+  textarea{width:100%;min-height:90px;font:inherit;padding:10px;border:2px solid #e3d5bb;border-radius:10px;background:#fff;resize:vertical}
+  .muted{color:#6b5d4a;font-size:.92rem}
+  .rules{margin:0;padding-left:20px}
+  .rules li{margin:4px 0}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .wish{background:#fff;border-left:4px solid var(--gold);padding:10px 12px;border-radius:8px;white-space:pre-wrap;margin-top:8px}
+  .err{color:var(--red-d);font-weight:bold;margin-top:8px}
+  .ok{color:var(--green);font-weight:bold;margin-top:8px}
+  .shuffle{font-size:2rem;text-align:center;color:var(--red-d);min-height:3rem}
+  [hidden]{display:none!important}
+  footer{color:rgba(255,248,236,.8);text-align:center;font-size:.82rem;margin-top:10px}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <h1>🎄 Family Gift Draw 🎁</h1>
+    <div class="sub">Draw a name in secret — then keep it secret until Christmas!</div>
+    <div class="facts">
+      <span class="pill">Limit: <b>$100</b> per person</span>
+      <span class="pill">Exchange: <b>Christmas morning, Dec 25</b></span>
+      <span class="pill" id="countdown"></span>
+    </div>
+  </header>
+
+  <section class="card" id="setup">
+    <h2>1. Who are you?</h2>
+    <div class="names" id="nameList"></div>
+    <h2 style="margin-top:18px">2. Family code</h2>
+    <input id="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code from the organizer" style="width:100%;font:inherit;padding:12px;border:2px solid #e3d5bb;border-radius:10px">
+    <div class="muted" style="margin-top:6px">Code check: <b id="check">—</b> <span>(everyone's check should match the organizer's)</span></div>
+    <p class="muted" style="margin-bottom:0">Please choose only your own name — every draw is meant to be a surprise.</p>
+  </section>
+
+  <section id="me" hidden>
+    <div class="card">
+      <div class="row"><h2 style="margin:0" id="hello"></h2><button class="ghost" id="switch">Change name / code</button></div>
+      <div id="notDrawn">
+        <p>Ready? Tap to draw a name.</p>
+        <div class="shuffle" id="shuffle" aria-live="polite"></div>
+        <button class="primary" id="drawBtn">🎅 Draw my name</button>
+      </div>
+      <div id="drawn" hidden>
+        <p class="muted">Make sure nobody is peeking, then reveal.</p>
+        <div class="reveal">
+          <div>You are buying a gift (up to $100) for…</div>
+          <div class="who hidden" id="result">• • • • •</div>
+        </div>
+        <div style="margin-top:12px"><button class="primary green" id="revealBtn" style="font-size:1.05rem;padding:13px">👀 Reveal</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Organizer notes</h2>
+    <ul class="rules">
+      <li>Pick any family code (for example <i>Dew-Xmas-2026</i>) and send it to everyone with the link.</li>
+      <li>The same code always gives the same draw, so refreshing or reopening never changes anyone's result.</li>
+      <li>To redo the draw, pick a new code and tell everyone.</li>
+      <li>No accounts, no tracking, nothing is sent anywhere — the draw is computed on each device.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>House rules</h2>
+    <ul class="rules">
+      <li>Spend up to <b>$100</b> on your person.</li>
+      <li>Gifts are opened <b>Christmas morning, December 25th</b>.</li>
+      <li>Nobody draws themselves, and each person is drawn exactly once.</li>
+      <li>Keep who you drew secret — that's the fun!</li>
+    </ul>
+  </section>
+  <footer>Tip: the code isn't a password — please don't peek at other people's names.</footer>
+</main>
+<script>
+(function(){
+  const NAMES = ["Chris","Rachel","Mimi","Karsten","Kayden","Ashlyn"];
+  const $ = id => document.getElementById(id);
+  const norm = c => c.trim().toLowerCase().replace(/\s+/g," ");
+
+  // --- deterministic draw: seeded Sattolo shuffle => one single cycle, nobody draws themselves ---
+  function hash128(str){ // cyrb128
+    let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762;
+    for (let i=0,k;i<str.length;i++){ k=str.charCodeAt(i);
+      h1=h2^Math.imul(h1^k,597399067); h2=h3^Math.imul(h2^k,2869860233);
+      h3=h4^Math.imul(h3^k,951274213); h4=h1^Math.imul(h4^k,2716044179); }
+    h1=Math.imul(h3^(h1>>>18),597399067); h2=Math.imul(h4^(h2>>>22),2869860233);
+    h3=Math.imul(h1^(h3>>>17),951274213); h4=Math.imul(h2^(h4>>>19),2716044179);
+    return [(h1^h2^h3^h4)>>>0,(h2^h1)>>>0,(h3^h1)>>>0,(h4^h1)>>>0];
+  }
+  function sfc32(a,b,c,d){ return function(){ a>>>=0;b>>>=0;c>>>=0;d>>>=0; let t=(a+b)|0; a=b^(b>>>9); b=(c+(c<<3))|0; c=(c<<21|c>>>11); d=(d+1)|0; t=(t+d)|0; c=(c+t)|0; return (t>>>0)/4294967296; }; }
+  function computeDraw(code){
+    const rnd = sfc32(...hash128("xmas-draw-v1|" + norm(code)));
+    const order = NAMES.slice();
+    for (let i = order.length - 1; i > 0; i--){ const j = Math.floor(rnd() * i); [order[i], order[j]] = [order[j], order[i]]; } // Sattolo: j < i
+    const map = {}; order.forEach((n,i) => { map[n] = order[(i+1) % order.length]; });
+    return map;
+  }
+  function checkTag(code){ return hash128("check|" + norm(code))[0].toString(36).toUpperCase().slice(0,4).padStart(4,"0"); }
+  window.__computeDraw = computeDraw; // for testing
+
+  let me = null, revealed = false, drawnFor = null;
+  try { me = localStorage.getItem("giftdraw2.me"); if (!NAMES.includes(me)) me = null; $("code").value = localStorage.getItem("giftdraw2.code") || ""; } catch(e){}
+  if (!$("code").value && location.hash.length > 1) { try { $("code").value = decodeURIComponent(location.hash.slice(1)); } catch(e){} }
+
+  (function(){
+    const now = new Date(), t = new Date(now.getFullYear(),11,25), d0 = new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const days = Math.round((t - d0)/86400000);
+    $("countdown").textContent = days > 0 ? days + " days to go!" : days === 0 ? "It's Christmas! 🎉" : "";
+    if (days < 0) $("countdown").hidden = true;
+  })();
+
+  (function(){
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = $("snow"), ctx = c.getContext("2d"); let w, h, f = [];
+    function size(){ w = c.width = innerWidth; h = c.height = innerHeight; }
+    size(); addEventListener("resize", size);
+    for (let i=0;i<70;i++) f.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*3,v:.4+Math.random()*1.1,d:Math.random()*6.28});
+    (function tick(){ ctx.clearRect(0,0,w,h); ctx.fillStyle="rgba(255,255,255,.85)";
+      for (const s of f){ s.y+=s.v; s.d+=.01; s.x+=Math.sin(s.d)*.5; if (s.y>h){s.y=-5;s.x=Math.random()*w;} ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,6.283); ctx.fill(); }
+      requestAnimationFrame(tick); })();
+  })();
+
+  function renderNames(){
+    const box = $("nameList"); box.textContent = "";
+    for (const n of NAMES){
+      const b = document.createElement("button");
+      b.className = "name-btn"; b.style.borderColor = n === me ? "var(--green)" : "";
+      const s = document.createElement("span"); s.textContent = (n === me ? "✓ " : "") + n; b.appendChild(s);
+      b.onclick = () => { me = n; try{localStorage.setItem("giftdraw2.me", n);}catch(e){} revealed = false; render(); };
+      box.appendChild(b);
+    }
+  }
+  function ready(){ return me && norm($("code").value).length >= 3; }
+
+  function render(){
+    renderNames();
+    const code = $("code").value;
+    $("check").textContent = norm(code).length >= 3 ? checkTag(code) : "—";
+    const on = ready();
+    $("setup").hidden = on && false;
+    $("me").hidden = !on;
+    if (!on) return;
+    $("hello").textContent = "Hi, " + me + "!";
+    const key = me + "|" + norm(code);
+    const seen = (()=>{ try { return localStorage.getItem("giftdraw2.seen") === key; } catch(e){ return false; } })();
+    const isDrawn = seen || drawnFor === key;
+    $("notDrawn").hidden = isDrawn; $("drawn").hidden = !isDrawn;
+    if (isDrawn){
+      const res = $("result"), pick = computeDraw(code)[me];
+      res.textContent = revealed ? pick : "• • • • •";
+      res.className = "who" + (revealed ? "" : " hidden");
+      $("revealBtn").textContent = revealed ? "🙈 Hide" : "👀 Reveal";
+    }
+  }
+
+  $("code").addEventListener("input", () => { try{localStorage.setItem("giftdraw2.code",$("code").value);}catch(e){} revealed = false; render(); });
+  $("drawBtn").onclick = () => {
+    $("drawBtn").disabled = true; const sh = $("shuffle");
+    const t = setInterval(() => { sh.textContent = "🎁 " + NAMES[Math.floor(Math.random()*NAMES.length)] + " 🎁"; }, 90);
+    setTimeout(() => { clearInterval(t); sh.textContent = ""; $("drawBtn").disabled = false;
+      drawnFor = me + "|" + norm($("code").value); try{localStorage.setItem("giftdraw2.seen", drawnFor);}catch(e){}
+      revealed = false; render(); }, 1200);
+  };
+  $("revealBtn").onclick = () => { revealed = !revealed; render(); };
+  $("switch").onclick = () => { me = null; revealed = false; drawnFor = null; try{localStorage.removeItem("giftdraw2.me");}catch(e){} render(); };
+  render();
+})();
+</script>
+</body>
+</html>
