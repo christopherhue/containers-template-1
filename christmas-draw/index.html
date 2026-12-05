@@ -218,7 +218,7 @@
   }
 
   async function doDraw(){
-    if (drawing || !db) return; drawing = true;
+    if (drawing || !db || !me) return; drawing = true; const who = me;
     $("meErr").textContent = ""; $("drawBtn").disabled = true;
     const sh = $("shuffle"); const t = setInterval(() => { sh.textContent = "🎁 " + NAMES[secureInt(NAMES.length)] + " 🎁"; }, 90);
     try {
@@ -226,7 +226,7 @@
       let pick = null;
       for (let attempt = 0; attempt < 3 && !pick; attempt++){
         const cur = val(await ref.get()) || {}; const a = Object.assign({}, cur.assign || {});
-        if (a[me]) { pick = a[me]; break; }
+        if (a[who]) { pick = a[who]; break; }
         const taken = new Set(Object.values(a));
         const left = NAMES.filter(n => !a[n] && n !== me);          // givers still to draw after me
         const options = NAMES.filter(n => n !== me && !taken.has(n)).filter(p => {
@@ -236,15 +236,15 @@
         });
         if (!options.length) throw new Error("No valid names are left. Ask the organizer to reset the draw.");
         const choice = options[secureInt(options.length)];
-        a[me] = choice;
+        a[who] = choice;
         await ref.set({ assign: a });
         await new Promise(r => setTimeout(r, 400));
         const check = val(await ref.get()) || {};
-        if (check.assign && check.assign[me] === choice) pick = choice;   // else someone drew at the same instant: retry
+        if (check.assign && check.assign[who] === choice) pick = choice;   // else someone drew at the same instant: retry
       }
       await new Promise(r => setTimeout(r, 900));
       if (!pick) throw new Error("Couldn't save your draw — please try again.");
-      assign[me] = pick; revealed = false;
+      assign[who] = pick; revealed = false;
     } catch(e){ $("meErr").textContent = e.message || "Something went wrong. Please try again."; }
     clearInterval(t); sh.textContent = ""; drawing = false; $("drawBtn").disabled = false; render();
   }
